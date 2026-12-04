@@ -1,2 +1,4 @@
-import VPLGroups.VisiblyPushdown
-import VPLGroups.WordProblem
+module
+
+public import VPLGroups.VisiblyPushdown
+public import VPLGroups.WordProblem

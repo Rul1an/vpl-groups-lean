@@ -1,0 +1,139 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Visibly pushdown word problems of finitely generated groups"
+  description: >-
+    A Lean 4 formalization of Theorem 1 of Ciobanu and Turaev, "Visibly Pushdown Languages in
+    Groups" (arXiv:2604.22375v1), with its converse: the word problem of a group with a finite
+    generating set X, over the alphabet of formal letters x and x^-1 for x in X, is a visibly
+    pushdown language exactly when the group is finite. The equivalence is proved for every split
+    of the letters into call, internal and return letters. Visibly pushdown automata are defined
+    from scratch, following Alur and Madhusudan and the paper's Definition 1: nondeterministic,
+    without epsilon-transitions, with returns on the empty stack leaving it empty, and with
+    acceptance by final state. The proof splits every word into a part with no pending call and a
+    part with no pending return and bounds, in the style of Myhill and Nerode, the group elements
+    each part can represent.
+  authors:
+    - "Rul1an"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Rul1an"
+
+classification:
+  arxiv: ["math.GR", "cs.FL"]
+  msc2020: ["20F10", "68Q45"]
+
+sources:
+  - title: "Visibly Pushdown Languages in Groups"
+    authors:
+      - "Laura Ciobanu"
+      - "Daniel Turaev"
+    id: "arXiv:2604.22375v1"
+    type: "paper"
+    location: "https://arxiv.org/abs/2604.22375v1"
+    relationship: "independently-proves"
+    note: >-
+      Theorem 1 (if the word problem is visibly pushdown then the group is finite) and Remark 1
+      (finite automata are visibly pushdown automata) of version 1. The Lean proof does not follow
+      the paper's argument, which uses its Lemma 1 on virtually free groups; it uses a direct
+      counting argument instead. The Lean statement drops the paper's hypothesis that G is
+      non-trivial and states only that G is finite; the paper's further conclusion that the word
+      problem is regular follows from Anisimov's theorem and is not formalized here.
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Visibly pushdown languages"
+    authors:
+      - "Rajeev Alur"
+      - "P. Madhusudan"
+    id: "doi:10.1145/1007352.1007390"
+    type: "paper"
+    location: "https://doi.org/10.1145/1007352.1007390"
+    relationship: "background"
+    note: "Proceedings of STOC 2004, pages 202-211. Source of the automaton model defined here."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-conjectures/pull/9245"
+    relationship: "other"
+    note: >-
+      A pull request, under review, that proposes the same visibly pushdown definitions, the
+      statement of Theorem 1 and the paper's open Conjecture 1 to google-deepmind/formal-conjectures.
+      Its Theorem 1 statement uses the namespace Arxiv.«2604.22375»; this repository proves the same
+      statement in the namespace VPLGroups, with identical definitions.
+
+status:
+  scope: >-
+    Formalized and proved: Theorem 1 of the paper for every finite generating set, with conclusion
+    "G is finite" and without the hypothesis that G is non-trivial; and its strengthening to an
+    equivalence, both for a fixed split of the letters and for some split, for groups in Type. Not
+    formalized: the regularity conclusion of Theorem 1, the generating-set independence of Remark
+    2, the paper's other results, and its open Conjecture 1. Mathlib has no pushdown automata, so
+    visibly pushdown automata and languages are defined in this repository.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Claude Opus 5.5 (claude-opus-5-5)"]
+      framework: "Claude Code"
+      tool_setup: >-
+        Claude Code running locally with Lean 4 and Mathlib. The agent chose the definitions and the
+        proof strategy, wrote all Lean files, compiled them with Lake and checked the axioms with
+        #print axioms.
+      cost:
+        wall_time: "several hours across a few sessions (not tracked precisely)"
+        spend_usd: "not tracked"
+        hardware: "local machine"
+      prompting_notes: >-
+        The owner asked the agent to work on a related Left to Solve problem, then to formalize and
+        publish this theorem; the agent found the proof without following the paper's argument.
+  spend_usd: "not tracked"
+  notes: >-
+    The definitions, statements and proofs were written by the AI agent. The owner directed the
+    work and approved its publication but did not review the proof line by line; its correctness
+    rests on the Lean kernel and on Comparator.
+
+fidelity:
+  divergences: >-
+    Theorem 1 of the paper assumes G is non-trivial and concludes that the word problem is regular
+    and G is finite; the Lean statement drops the non-triviality hypothesis and concludes only that
+    G is finite. The paper does not state the converse as a theorem; it follows from its Remark 1.
+    The equivalences take G in Type because the state type of an automaton in Language.IsVPL lives
+    in Type. Otherwise none known: the alphabet has distinct formal letters x and x^-1 for each
+    generator, Language.IsVPL allows any split of the letters as the paper's class VPL does, and the
+    automaton model follows the paper's Definition 1.
+
+review:
+  status: "unchecked"
+  reviewers: []
+  notes: >-
+    No human review of the proof. In google-deepmind/formal-conjectures#9245 a formal-conjectures
+    reviewer compared the shared visibly pushdown automaton model and the paper's Conjecture 1
+    with the paper; that review did not cover this proof.
+
+alignment:
+  namespace: "VPLGroups"
+  statements:
+    - source: "Theorem 1 of arXiv:2604.22375v1"
+      lean: "VPLGroups.finite_of_isVPL_preimage_one"
+      module: "Challenge"
+      status: "proved"
+      note: "Without the hypothesis G non-trivial; concludes only that G is finite."
+    - source: "Theorem 1 with Remark 1 of arXiv:2604.22375v1"
+      lean: "VPLGroups.isVPLOver_preimage_one_iff"
+      module: "Challenge"
+      status: "proved"
+      note: "For every fixed split of the letters into call, internal and return letters; G in Type."
+    - source: "Theorem 1 with Remark 1 of arXiv:2604.22375v1"
+      lean: "VPLGroups.isVPL_preimage_one_iff"
+      module: "Challenge"
+      status: "proved"
+      note: "For the class of visibly pushdown languages over some split; G in Type."
+
+acknowledgements: >-
+  Lean 4 and Mathlib. The automaton model follows Alur and Madhusudan and Definition 1 of the
+  paper. Written with Claude Code.

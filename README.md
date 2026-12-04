@@ -6,48 +6,52 @@ A machine-checked proof, in Lean 4 with Mathlib, that **the word problem of a gr
 generating set is a visibly pushdown language exactly when the group is finite.**
 
 This is Theorem 1 of Laura Ciobanu and Daniel Turaev, *Visibly Pushdown Languages in Groups*
-([arXiv:2604.22375v1](https://arxiv.org/abs/2604.22375)), together with its converse (Remark 1
+([arXiv:2604.22375v1](https://arxiv.org/abs/2604.22375v1)), together with its converse (Remark 1
 there).
 
 ## The theorems
 
+`Challenge.lean` states the results and is the file to read. `Solution.lean` proves the same
+statements from the development in `VPLGroups/`. [Comparator](https://github.com/leanprover/comparator)
+checks that the two agree, with the configuration in `comparator.json`.
+
 `G` is a group and `X` a finite set that generates it. As in the paper, the alphabet
 Σ = X ∪ X⁻¹ has two formal letters for each `x ∈ X`: `(x, true)` stands for `x` and `(x, false)`
-for `x⁻¹`. `preimage X S` is the full preimage π⁻¹(S) of `S ⊆ G` under the projection π : Σ* → G,
-so `preimage X {1}` is the word problem.
+for `x⁻¹`. `VPLGroups.preimage X S` is the full preimage π⁻¹(S) of `S ⊆ G` under the projection
+π : Σ* → G, so `preimage X {1}` is the word problem.
 
-```lean
--- Theorem 1 of the paper
-theorem Arxiv.«2604.22375».finite_of_isVPL_preimage_one (X : Set G) (_hX : X.Finite)
-    (hgen : Subgroup.closure X = ⊤) (h : (preimage X {1}).IsVPL) : Finite G
+- `VPLGroups.finite_of_isVPL_preimage_one`: if the word problem is a visibly pushdown language, then
+  `G` is finite. This is Theorem 1 of the paper, without its hypothesis that `G` is non-trivial,
+  which is not needed. The paper also concludes that the word problem is regular; that follows from
+  finiteness by Anisimov's theorem and is not stated here.
+- `VPLGroups.isVPLOver_preimage_one_iff`: for every split of the letters into call, internal and
+  return letters, the word problem is visibly pushdown over that split exactly when `G` is finite.
+- `VPLGroups.isVPL_preimage_one_iff`: the word problem is visibly pushdown exactly when `G` is
+  finite.
 
--- the stronger form: for every split of the letters, in both directions
-theorem VPLGroups.isVPLOver_preimage_one_iff {G : Type} [Group G] (X : Set G) (_hX : X.Finite)
-    (hgen : Subgroup.closure X = ⊤) (kind : X × Bool → VPLetter) :
-    (preimage X {1}).IsVPLOver kind ↔ Finite G
-```
+The two equivalences take `G` in `Type`, because the state type of an automaton in
+`Language.IsVPL` lives in `Type`.
 
-`Language.IsVPLOver kind L` says that a visibly pushdown automaton whose letters are split by
-`kind` into call, internal and return letters, with finitely many states and stack symbols, accepts
-`L`. `Language.IsVPL L` allows any split.
+Mathlib has no pushdown automata, so `VPLGroups/VisiblyPushdown.lean` defines them, after Alur and
+Madhusudan (STOC 2004) and Definition 1 of the paper:
 
-## Files
+- `VPA`: a nondeterministic visibly pushdown automaton. Its field `kind` splits the letters into
+  call, internal and return letters. A call letter pushes one stack symbol, an internal letter does
+  not touch the stack, and a return letter pops one. A return letter on the empty stack reads the
+  bottom symbol and leaves the stack empty. There are no ε-transitions.
+- `VPA.accepts`: the words with a run from an initial state and the empty stack to a final state.
+  The stack may be non-empty at the end.
+- `Language.IsVPLOver kind L`: some such automaton with split `kind` and finitely many states and
+  stack symbols accepts `L`. `Language.IsVPL L` allows any split, as the paper's class VPL does.
 
-- `VPLGroups/VisiblyPushdown.lean`: visibly pushdown automata and languages, after Alur and
-  Madhusudan (STOC 2004) and Definition 1 of the paper. The automata are nondeterministic. A return
-  letter on the empty stack reads the bottom symbol and leaves the stack empty. Acceptance is by
-  final state, whatever the stack holds.
-- `VPLGroups/WordProblem.lean`: the proofs.
-
-Both files use the same definitions and statement as a contribution prepared for
-[google-deepmind/formal-conjectures](https://github.com/google-deepmind/formal-conjectures):
-`FormalConjecturesForMathlib/Computability/VisiblyPushdown.lean` and
-`FormalConjectures/Arxiv/2604.22375/VisiblyPushdownGroups.lean`. That contribution also states the
-paper's open Conjecture 1: in every group, every set whose full preimage is visibly pushdown is
-recognisable. The proof here was also checked against that file itself, as
-`type_of% @Arxiv.«2604.22375».finite_of_isVPL_preimage_one`.
+The same definitions and the statement of Theorem 1 were proposed to
+[google-deepmind/formal-conjectures](https://github.com/google-deepmind/formal-conjectures/pull/9245),
+together with the paper's open Conjecture 1. There the namespace is `Arxiv.«2604.22375»`; the
+definitions are otherwise identical.
 
 ## How the proof goes
+
+The proof does not follow the paper's argument, which uses a lemma on virtually free groups.
 
 - **Finite ⇒ visibly pushdown.** The Cayley automaton: its states are the group elements, and it
   multiplies by each letter it reads and ignores the stack.
@@ -71,21 +75,20 @@ lake exe cache get
 lake build
 ```
 
-The toolchain is `leanprover/lean4:v4.33.1` and Mathlib is pinned to `v4.33.1` (commit `0df444a360`).
-The build ends with
+The toolchain is `leanprover/lean4:v4.35.0` and Mathlib is pinned to `v4.35.0`. The only `sorry`s
+are the deliberate holes in `Challenge.lean`. The theorems in `Solution.lean` depend only on Lean's
+three standard axioms, `propext`, `Classical.choice` and `Quot.sound`. GitHub Actions builds the
+project on every push, and the Palomar preflight workflow runs Palomar's mechanical checks,
+including Comparator.
 
-```
-'Arxiv.«2604.22375».finite_of_isVPL_preimage_one' depends on axioms: [propext, Classical.choice, Quot.sound]
-'VPLGroups.isVPLOver_preimage_one_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-```
+## Authorship and review
 
-so the proofs use only Lean's three standard axioms: no `sorry`, no extra axioms. GitHub Actions
-runs the same build on every push (badge above).
+The definitions, statements and proofs were written by an AI agent, Claude Code with Claude Opus
+5.5, at the direction of the repository owner, Rul1an, who is responsible for this work. No human
+has reviewed the proof line by line; its correctness rests on the Lean kernel and on Comparator.
+`formalization.yaml` records the sources, the automation and the review status in full.
 
-## Background
-
-The proof was written with Claude Code (Claude Opus 5.5) as an AI assistant. Correctness rests on the
-Lean kernel, not on the assistant. It came out of work on problem `arxiv-2604.22375` on
+It came out of work on problem `arxiv-2604.22375` on
 [Left to Solve](https://lefttosolve.com/p/arxiv-2604.22375). The Lean statement there is a different
 result from the same paper: Proposition 6(1), Anisimov's 1971 theorem that a group has a regular word
 problem exactly when it is finite. That problem was reported as solved elsewhere.

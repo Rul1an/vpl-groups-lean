@@ -1,0 +1,15 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "VPLGroups.finite_of_isVPL_preimage_one",
+    "VPLGroups.isVPLOver_preimage_one_iff",
+    "VPLGroups.isVPL_preimage_one_iff"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

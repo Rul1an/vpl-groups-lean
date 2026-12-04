@@ -1,5 +1,9 @@
-import Mathlib
-import VPLGroups.VisiblyPushdown
+module
+
+public import Mathlib
+public import VPLGroups.VisiblyPushdown
+
+@[expose] public section
 
 /-!
 # Visibly pushdown word problems
@@ -8,10 +12,10 @@ Laura Ciobanu and Daniel Turaev, *Visibly Pushdown Languages in Groups*, arXiv:2
 Theorem 1 (numbering of version 1) and its converse (Remark 1): the word problem of a group with a
 finite generating set is a visibly pushdown language exactly when the group is finite.
 
-The statement `Arxiv.«2604.22375».finite_of_isVPL_preimage_one` and the definitions it uses are
-the same as in the file `FormalConjectures/Arxiv/2604.22375/VisiblyPushdownGroups.lean` prepared
-for google-deepmind/formal-conjectures. The stronger forms `VPLGroups.isVPLOver_preimage_one_iff`
-and `VPLGroups.isVPL_preimage_one_iff` hold for every split of the letters, in both directions.
+The definitions of the alphabet, the projection and the word problem are those of
+`FormalConjectures/Arxiv/2604.22375/VisiblyPushdownGroups.lean` in google-deepmind/formal-conjectures,
+in the namespace `VPLGroups`. `Challenge.lean` states the results, and `Solution.lean` proves them
+from the theorems at the end of this file.
 
 ## Proof
 
@@ -375,9 +379,9 @@ end Cayley
 
 end VPLGroups
 
-/-! ## The statements, as prepared for formal-conjectures -/
+/-! ## The alphabet $X \cup X^{-1}$ and the word problem -/
 
-namespace Arxiv.«2604.22375»
+namespace VPLGroups
 
 variable {G : Type*} [Group G]
 
@@ -423,26 +427,20 @@ theorem proj_surjective (X : Set G) (hgen : Subgroup.closure X = ⊤) (g : G) :
     refine ⟨(u.map letterInv).reverse, ?_⟩
     simp [proj, List.prod_inv_reverse, Function.comp_def, letterVal_letterInv]
 
-/--
-**Theorem 1 (Ciobanu-Turaev, 2026).** If the word problem $\pi^{-1}(1)$ of a group $G$ with a
-finite generating set $X$ is a visibly pushdown language, then $G$ is finite.
-
-This is the statement prepared for formal-conjectures, word for word.
--/
-theorem finite_of_isVPL_preimage_one (X : Set G) (_hX : X.Finite)
-    (hgen : Subgroup.closure X = ⊤) (h : (preimage X {1}).IsVPL) : Finite G := by
-  obtain ⟨kind, hk⟩ := h
-  exact VPLGroups.finite_of_isVPLOver kind (proj X) (proj_append X) (proj_surjective X hgen) hk
-
-end Arxiv.«2604.22375»
+end VPLGroups
 
 namespace VPLGroups
 
-open Arxiv.«2604.22375»
+/-- A group with a finite generating set whose word problem is a visibly pushdown language is
+finite. `Solution.lean` restates this as `VPLGroups.finite_of_isVPL_preimage_one`. -/
+theorem finite_of_isVPL_wordProblem {G : Type*} [Group G] (X : Set G)
+    (hgen : Subgroup.closure X = ⊤) (h : (preimage X {1}).IsVPL) : Finite G := by
+  obtain ⟨kind, hk⟩ := h
+  exact finite_of_isVPLOver kind (proj X) (proj_append X) (proj_surjective X hgen) hk
 
-/-- The word problem of a group with a finite generating set is a visibly pushdown language over a
-given split of the letters exactly when the group is finite, whatever the split. -/
-theorem isVPLOver_preimage_one_iff {G : Type} [Group G] (X : Set G) (_hX : X.Finite)
+/-- The word problem is a visibly pushdown language over a given split of the letters exactly
+when the group is finite, whatever the split. -/
+theorem isVPLOver_wordProblem_iff {G : Type} [Group G] (X : Set G)
     (hgen : Subgroup.closure X = ⊤) (kind : X × Bool → VPLetter) :
     (preimage X {1}).IsVPLOver kind ↔ Finite G := by
   constructor
@@ -450,15 +448,11 @@ theorem isVPLOver_preimage_one_iff {G : Type} [Group G] (X : Set G) (_hX : X.Fin
   · intro hfin
     exact isVPLOver_of_finite kind letterVal
 
-/-- The word problem of a group with a finite generating set is a visibly pushdown language
-exactly when the group is finite. -/
-theorem isVPL_preimage_one_iff {G : Type} [Group G] (X : Set G) (hX : X.Finite)
+/-- The word problem is a visibly pushdown language exactly when the group is finite. -/
+theorem isVPL_wordProblem_iff {G : Type} [Group G] (X : Set G)
     (hgen : Subgroup.closure X = ⊤) :
     (preimage X {1}).IsVPL ↔ Finite G :=
-  ⟨finite_of_isVPL_preimage_one X hX hgen, fun hfin =>
-    ⟨fun _ => .int, (isVPLOver_preimage_one_iff X hX hgen _).2 hfin⟩⟩
+  ⟨finite_of_isVPL_wordProblem X hgen, fun hfin =>
+    ⟨fun _ => .int, (isVPLOver_wordProblem_iff X hgen _).2 hfin⟩⟩
 
 end VPLGroups
-
-#print axioms Arxiv.«2604.22375».finite_of_isVPL_preimage_one
-#print axioms VPLGroups.isVPLOver_preimage_one_iff

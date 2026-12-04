@@ -1,9 +1,8 @@
-import Mathlib.Computability.DFA
+module
 
-/-
-The same definitions as `FormalConjecturesForMathlib/Computability/VisiblyPushdown.lean` in
-google-deepmind/formal-conjectures (prepared for a contribution there), without the module-system header.
--/
+public import Mathlib.Computability.DFA
+
+@[expose] public section
 
 /-!
 # Visibly pushdown automata and languages
