@@ -2,37 +2,50 @@
 
 [![Lean](https://github.com/Rul1an/vpl-groups-lean/actions/workflows/lean.yml/badge.svg)](https://github.com/Rul1an/vpl-groups-lean/actions/workflows/lean.yml)
 
-A machine-checked proof, in Lean 4 with Mathlib, that **the word problem of a finitely generated group
-is a visibly pushdown language exactly when the group is finite.**
+A machine-checked proof, in Lean 4 with Mathlib, that **the word problem of a group with a finite
+generating set is a visibly pushdown language exactly when the group is finite.**
 
-This is Theorem 2.1 of Laura Ciobanu and Daniel Turaev, *Visibly Pushdown Languages in Groups*
-([arXiv:2604.22375](https://arxiv.org/abs/2604.22375)), together with its converse (Remark 1 there).
-The paper assumes that the letters are split into call, return and internal letters in some way; the
-Lean theorem holds for every such split, in both directions.
+This is Theorem 1 of Laura Ciobanu and Daniel Turaev, *Visibly Pushdown Languages in Groups*
+([arXiv:2604.22375v1](https://arxiv.org/abs/2604.22375)), together with its converse (Remark 1
+there).
 
-## The theorem
+## The theorems
+
+`G` is a group and `X` a finite set that generates it. As in the paper, the alphabet
+Σ = X ∪ X⁻¹ has two formal letters for each `x ∈ X`: `(x, true)` stands for `x` and `(x, false)`
+for `x⁻¹`. `preimage X S` is the full preimage π⁻¹(S) of `S ⊆ G` under the projection π : Σ* → G,
+so `preimage X {1}` is the word problem.
 
 ```lean
-theorem VPLGroups.main : ∀ (G : Type) [Group G] (S : Set G), S.Finite →
-    (∀ {g : G}, g ∈ S → g⁻¹ ∈ S) →
-    Function.Surjective (FreeMonoid.lift ((↑) : S → G)) →
-    ∀ kind : S → LetterKind,
-      (IsVPL kind {w | FreeMonoid.lift ((↑) : S → G) (FreeMonoid.ofList w) = 1} ↔
-        Finite G)
+-- Theorem 1 of the paper
+theorem Arxiv.«2604.22375».finite_of_isVPL_preimage_one (X : Set G) (_hX : X.Finite)
+    (hgen : Subgroup.closure X = ⊤) (h : (preimage X {1}).IsVPL) : Finite G
+
+-- the stronger form: for every split of the letters, in both directions
+theorem VPLGroups.isVPLOver_preimage_one_iff {G : Type} [Group G] (X : Set G) (_hX : X.Finite)
+    (hgen : Subgroup.closure X = ⊤) (kind : X × Bool → VPLetter) :
+    (preimage X {1}).IsVPLOver kind ↔ Finite G
 ```
 
-`S` is a finite generating set closed under inverses, and the word problem is the set of words over
-`S` that evaluate to `1`. `kind` assigns each letter its role: call, return or internal.
+`Language.IsVPLOver kind L` says that a visibly pushdown automaton whose letters are split by
+`kind` into call, internal and return letters, with finitely many states and stack symbols, accepts
+`L`. `Language.IsVPL L` allows any split.
 
-Mathlib has no pushdown automata, so the file defines them. The definitions follow Alur and
-Madhusudan (STOC 2004) and the paper's Definition 1:
+## Files
 
-- `VPA`: a nondeterministic visibly pushdown automaton. A call pushes a stack symbol, a return pops
-  one, and an internal letter leaves the stack alone. A return on the empty stack reads the bottom
-  symbol and leaves the stack empty.
-- `VPA.accepts`: runs from an initial state and the empty stack that end in a final state. The stack
-  may be non-empty at the end.
-- `IsVPL kind L`: some such automaton with finitely many states and stack symbols accepts `L`.
+- `VPLGroups/VisiblyPushdown.lean`: visibly pushdown automata and languages, after Alur and
+  Madhusudan (STOC 2004) and Definition 1 of the paper. The automata are nondeterministic. A return
+  letter on the empty stack reads the bottom symbol and leaves the stack empty. Acceptance is by
+  final state, whatever the stack holds.
+- `VPLGroups/WordProblem.lean`: the proofs.
+
+Both files use the same definitions and statement as a contribution prepared for
+[google-deepmind/formal-conjectures](https://github.com/google-deepmind/formal-conjectures):
+`FormalConjecturesForMathlib/Computability/VisiblyPushdown.lean` and
+`FormalConjectures/Arxiv/2604.22375/VisiblyPushdownGroups.lean`. That contribution also states the
+paper's open Conjecture 1: in every group, every set whose full preimage is visibly pushdown is
+recognisable. The proof here was also checked against that file itself, as
+`type_of% @Arxiv.«2604.22375».finite_of_isVPL_preimage_one`.
 
 ## How the proof goes
 
@@ -40,12 +53,11 @@ Madhusudan (STOC 2004) and the paper's Definition 1:
   multiplies by each letter it reads and ignores the stack.
 - **Visibly pushdown ⇒ finite.** Every word splits as a part with no pending call followed by a part
   with no pending return (cut after the last return read on the empty stack).
-  - After a word of the first kind the stack is empty, so only the set of reachable states matters.
-  - A word of the second kind never looks below the stack it starts on, so only the set of states
+  - After a word of the first kind the stack is empty, so only the set of reached states matters.
+  - A word of the second kind never reads below the stack it starts on, so only the set of states
     from which it can reach a final state matters.
-  - Each kind of word therefore has at most 2^|Q| behaviours, and an argument in the style of
-    Myhill and Nerode shows that each kind represents at most 2^|Q| group elements. Every element is
-    a product of one of each, so the group is finite.
+  - In the style of Myhill and Nerode, each kind of word therefore represents at most 2^|Q| group
+    elements. Every element is a product of one of each, so the group is finite.
 
 The proof works directly with nondeterministic automata. It does not need determinisation of
 visibly pushdown automata.
@@ -63,10 +75,11 @@ The toolchain is `leanprover/lean4:v4.33.1` and Mathlib is pinned to `v4.33.1` (
 The build ends with
 
 ```
-'VPLGroups.main' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Arxiv.«2604.22375».finite_of_isVPL_preimage_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'VPLGroups.isVPLOver_preimage_one_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
-so the proof uses only Lean's three standard axioms: no `sorry`, no extra axioms. GitHub Actions
+so the proofs use only Lean's three standard axioms: no `sorry`, no extra axioms. GitHub Actions
 runs the same build on every push (badge above).
 
 ## Background
